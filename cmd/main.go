@@ -1,23 +1,31 @@
 package main
 
 import (
+	"flag"
 	"fmt"
-	"net"
+	"os"
+	"time"
+
+	"github.com/wb_tech_telnet/internal/client"
 )
 
 func main() {
-	conn, err := net.Dial("tcp", "example.com:80")
-	if err != nil {
-		panic(err)
-	}
-	defer conn.Close()
+	timeout := flag.Duration("timeout", 10*time.Second, "connection timeout")
+	flag.Parse()
 
-	conn.Write([]byte("GET / HTTP/1.0\\r\\n\\r\\n"))
-
-	buf := make([]byte, 1024)
-	n, err := conn.Read(buf)
-	if err != nil {
-		panic(err)
+	if flag.NArg() < 2 {
+		_, err := fmt.Fprintf(os.Stderr, "usage: %s [host] [port]\n", os.Args[0])
+		if err != nil {
+			panic(err)
+		}
+		os.Exit(1)
 	}
-	fmt.Println(string(buf[:n]))
+
+	host := flag.Arg(0)
+	port := flag.Arg(1)
+
+	telnetClient := client.New(host, port, *timeout)
+	if err := telnetClient.Run(); err != nil {
+		fmt.Fprintf(os.Stderr, "%s\n", err)
+	}
 }
